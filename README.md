@@ -11,9 +11,14 @@ what any payment terminal can read from it:
 
 It is read-only. It sends a zero-amount EMV query (SELECT, GET PROCESSING
 OPTIONS, READ RECORD, GET DATA), so nothing is charged, and nothing is
-saved. The data it shows cannot be used to make a payment: every
-contactless payment needs a one-time cryptogram from the card's secret key,
-which cannot be read out.
+saved.
+
+The data it shows cannot be used to copy the card or to pay in a shop:
+every chip or contactless payment needs a one-time cryptogram from the
+card's secret key, which cannot be read out. The card number and expiry
+date are still sensitive, though: some online shops accept a payment with
+just those two, without the security code (CVV) from the back of the card.
+Treat a screenshot of the result like a photo of the card's front.
 
 ## How it works
 
