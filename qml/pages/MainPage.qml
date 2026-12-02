@@ -11,10 +11,6 @@ Page {
         PullDownMenu {
             visible: app.card !== null
             MenuItem {
-                text: app.showFull ? qsTr("Hide card number") : qsTr("Show full card number")
-                onClicked: app.showFull = !app.showFull
-            }
-            MenuItem {
                 text: qsTr("Clear")
                 onClicked: { app.card = null; app.message = "" }
             }
@@ -40,7 +36,7 @@ Page {
 
                     BusyIndicator {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        size: BusySize.Large
+                        size: BusyIndicatorSize.Large
                         running: app.nfcState === "reading" || app.nfcState === "starting"
                         visible: running
                     }
@@ -107,7 +103,7 @@ Page {
                     color: Theme.highlightColor
                     text: !app.card ? ""
                           : app.card.pan === "" ? qsTr("(number not available)")
-                          : app.showFull ? app.card.pan : app.card.pan_masked
+                          : app.card.pan
                 }
 
                 Label {

@@ -8,6 +8,7 @@ sends events to QML:
 """
 import threading
 import time
+import traceback
 
 import pyotherside
 from gi.repository import GLib
@@ -65,6 +66,12 @@ class Backend:
                     self.nfc = None
                     self._set_state("error")
                     time.sleep(2)
+                except Exception as e:
+                    # Any other bug: report it and keep polling instead of
+                    # letting the thread die silently.
+                    traceback.print_exc()
+                    pyotherside.send("failed", "Internal error: %s" % e)
+                    self._set_state("waiting")
             time.sleep(POLL_S)
 
     def _poll(self):

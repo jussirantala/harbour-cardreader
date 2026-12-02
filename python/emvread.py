@@ -186,8 +186,8 @@ class Card:
         self.nfc, self.path = nfc, path
 
     def transmit(self, cla, ins, p1, p2, data=b"", le=256):
-        args = GLib.Variant("(yyyy@ayu)", (cla, ins, p1, p2,
-                                           GLib.Variant("ay", bytes(data)), le))
+        # PyGObject's GLib.Variant() does not accept "@" in format strings
+        args = GLib.Variant("(yyyyayu)", (cla, ins, p1, p2, bytes(data), le))
         try:
             resp, sw1, sw2 = self.nfc.call(self.path, IF_ISODEP, "Transmit",
                                            args, "(ayyy)")

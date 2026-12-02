@@ -10,7 +10,6 @@ ApplicationWindow {
     property string nfcState: "starting"
     property var card: null
     property string message: ""
-    property bool showFull: false
 
     initialPage: Component { MainPage { } }
     cover: Qt.resolvedUrl("cover/CoverPage.qml")
@@ -33,7 +32,6 @@ ApplicationWindow {
             })
             setHandler("result", function(r) {
                 card = r
-                showFull = false
                 message = ""
             })
             setHandler("failed", function(m) {

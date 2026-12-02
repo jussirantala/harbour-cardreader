@@ -4,7 +4,7 @@ Tap a contactless bank card on the back of your Sailfish OS phone and see
 what any payment terminal can read from it:
 
 - brand and application name (Visa Debit, Mastercard, ...)
-- card number (masked by default, pull-down menu to show it)
+- card number
 - expiry date, issuer country, currency
 - the card's transaction counter and PIN tries left, if the card shares them
 - the transaction log stored on the card, if it keeps one
