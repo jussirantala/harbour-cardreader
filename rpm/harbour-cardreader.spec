@@ -1,0 +1,43 @@
+Name:       harbour-cardreader
+Summary:    Read the public data of contactless bank cards
+Version:    0.1.0
+Release:    1
+Group:      Applications/Utilities
+License:    MIT
+BuildArch:  noarch
+URL:        https://github.com/jussirantala/harbour-cardreader
+Source0:    %{name}-%{version}.tar.gz
+Requires:   sailfishsilica-qt5 >= 0.10.9
+Requires:   libsailfishapp-launcher
+Requires:   pyotherside-qml-plugin-python3-qt5 >= 1.4
+Requires:   python3-gobject
+Requires:   nfcd
+
+%description
+Tap a contactless bank card on the back of your Sailfish OS phone to see
+its brand, number (masked by default), expiry date, issuer country,
+transaction counter and the transaction log stored on the card.
+Uses nfcd over D-Bus. Read-only; nothing is stored.
+
+%prep
+%setup -q -n %{name}-%{version}
+
+%build
+
+%install
+rm -rf %{buildroot}
+install -d %{buildroot}%{_datadir}/%{name}/qml/pages %{buildroot}%{_datadir}/%{name}/qml/cover %{buildroot}%{_datadir}/%{name}/python
+install -m 644 qml/harbour-cardreader.qml %{buildroot}%{_datadir}/%{name}/qml/
+install -m 644 qml/pages/*.qml %{buildroot}%{_datadir}/%{name}/qml/pages/
+install -m 644 qml/cover/*.qml %{buildroot}%{_datadir}/%{name}/qml/cover/
+install -m 644 python/*.py %{buildroot}%{_datadir}/%{name}/python/
+install -D -m 644 harbour-cardreader.desktop %{buildroot}%{_datadir}/applications/%{name}.desktop
+for s in 86 108 128 172; do
+  install -D -m 644 icons/${s}x${s}/%{name}.png %{buildroot}%{_datadir}/icons/hicolor/${s}x${s}/apps/%{name}.png
+done
+
+%files
+%defattr(-,root,root,-)
+%{_datadir}/%{name}
+%{_datadir}/applications/%{name}.desktop
+%{_datadir}/icons/hicolor/*/apps/%{name}.png

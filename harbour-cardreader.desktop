@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Name=Card Reader
+Name[fi]=Kortinlukija
+Comment=Read the public data of a contactless bank card
+Icon=harbour-cardreader
+Exec=sailfish-qml harbour-cardreader
+Categories=Utility;
+
+[X-Sailjail]
+Permissions=NFC
+OrganizationName=harbour-cardreader
+ApplicationName=harbour-cardreader
