@@ -1,0 +1,22 @@
+#!/bin/sh
+# Rejects commit messages that do not follow Conventional Commits.
+# Install: git config core.hooksPath .githooks
+# Skip once (not recommended): git commit --no-verify
+first_line=$(sed -n '1p' "$1")
+
+case "$first_line" in
+    'Merge '* | 'Revert '* | 'fixup! '* | 'squash! '* | 'amend! '*) exit 0 ;;
+esac
+
+if printf '%s\n' "$first_line" | grep -Eq '^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .+'; then
+    exit 0
+fi
+
+cat >&2 <<EOF
+commit-msg: the first line is not a Conventional Commit:
+  $first_line
+Expected: <type>(<optional scope>): <summary>
+Types: feat fix docs test refactor perf build ci chore revert
+Example: fix(emv): handle missing PDOL
+EOF
+exit 1
