@@ -93,17 +93,37 @@ they run on any machine with Python 3, no phone or NFC hardware needed:
 
     python3 -m unittest discover -s python
 
-The test card data uses public test numbers only. Install the pre-commit
-hook, which runs the tests and blocks the commit if they fail, with:
+The test card data uses public test numbers only. Install the git hooks
+with:
 
     git config core.hooksPath .githooks
 
+The pre-commit hook runs the tests and blocks the commit if they fail; the
+commit-msg hook rejects messages that are not Conventional Commits.
+
 ## CI and releases
 
-GitHub Actions (`.github/workflows/rpm.yml`) runs the unit tests on every
-push and pull request. Pushing a tag `v<version>` (matching `Version:` in
+GitHub Actions (`.github/workflows/rpm.yml`) lints the workflows and runs
+the unit tests on every push and pull request. Pushing a tag `v<version>` (matching `Version:` in
 the spec) also builds the RPM with the Sailfish OS SDK and publishes a
 GitHub release with the RPM attached.
+
+## Contributing
+
+Commit messages and PR titles follow
+[Conventional Commits](https://www.conventionalcommits.org/):
+`<type>(<optional scope>): <summary>`, with types `feat`, `fix`, `docs`,
+`test`, `refactor`, `perf`, `build`, `ci`, `chore` or `revert`.
+Enable the local hooks (unit tests and commit message check) with
+`git config core.hooksPath .githooks`.
+
+CI checks on every push and pull request:
+
+- `lint`: actionlint over `.github/workflows` and `python3 -m compileall`
+- `test`: the unit tests
+- `commit-lint`: commitlint (`@commitlint/config-conventional`) on each new
+  non-merge commit
+- `pr-title`: the pull request title is a Conventional Commit
 
 ## Requirements
 
