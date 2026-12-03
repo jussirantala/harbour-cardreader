@@ -114,6 +114,7 @@ Commit messages and PR titles follow
 [Conventional Commits](https://www.conventionalcommits.org/):
 `<type>(<optional scope>): <summary>`, with types `feat`, `fix`, `docs`,
 `test`, `refactor`, `perf`, `build`, `ci`, `chore` or `revert`.
+Wrap body lines at 100 characters (commitlint rejects longer ones).
 Enable the local hooks (unit tests and commit message check) with
 `git config core.hooksPath .githooks`.
 
