@@ -123,7 +123,14 @@ class Backend:
         if path == self.last_tag:
             return
         self.last_tag = path
-        ifaces = nfc.call(path, emvread.IF_TAG, "GetInterfaces", reply="(as)")[0]
+        try:
+            ifaces = nfc.call(path, emvread.IF_TAG, "GetInterfaces",
+                              reply="(as)")[0]
+        except GLib.Error:
+            # The tag left the field between GetTags and now; not an nfcd
+            # failure, so try again on the next poll.
+            self.last_tag = None
+            return
         if emvread.IF_ISODEP not in ifaces:
             pyotherside.send("failed", "That is not a bank card.")
             return

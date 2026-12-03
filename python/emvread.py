@@ -152,6 +152,19 @@ def build_dol_data(dol, values):
     return data
 
 
+def gpo_command_data(pdol_data):
+    """Wrap PDOL data in tag 83 for GET PROCESSING OPTIONS.
+
+    A short APDU carries at most 255 bytes, and lengths from 128 up need
+    the two-byte BER form (81 xx).
+    """
+    n = len(pdol_data)
+    if n > 252:
+        raise CardError("card asked for too much terminal data (%d bytes)" % n)
+    head = bytes([0x83, n]) if n < 0x80 else bytes([0x83, 0x81, n])
+    return head + pdol_data
+
+
 # ---------------------------------------------------------------- D-Bus
 
 class Nfc:
@@ -185,7 +198,10 @@ class Card:
     def __init__(self, nfc, path):
         self.nfc, self.path = nfc, path
 
-    def transmit(self, cla, ins, p1, p2, data=b"", le=256):
+    def transmit(self, cla, ins, p1, p2, data=b"", le=256, depth=0):
+        # Guard against a card that keeps answering 61xx / 6Cxx forever.
+        if depth > 16:
+            raise CardError("card keeps asking to resend the command")
         # PyGObject's GLib.Variant() does not accept "@" in format strings
         args = GLib.Variant("(yyyyayu)", (cla, ins, p1, p2, bytes(data), le))
         try:
@@ -200,10 +216,10 @@ class Card:
                 sw1, sw2), file=sys.stderr)
         if sw1 == 0x61:                      # more data available
             more, sw1, sw2 = self.transmit(0x00, 0xC0, 0x00, 0x00, b"",
-                                           sw2 or 256)
+                                           sw2 or 256, depth + 1)
             resp += more
         elif sw1 == 0x6C:                    # wrong Le, retry with exact one
-            return self.transmit(cla, ins, p1, p2, data, sw2 or 256)
+            return self.transmit(cla, ins, p1, p2, data, sw2 or 256, depth + 1)
         return resp, sw1, sw2
 
     def ok(self, cla, ins, p1, p2, data=b"", le=256):
@@ -214,6 +230,10 @@ class Card:
         return self.ok(0x00, 0xA4, 0x04, 0x00, aid)
 
     def read_record(self, sfi, rec):
+        # SFI and record numbers come from the card (AFL, log entry); values
+        # out of range would not fit in P1/P2.
+        if not (1 <= sfi <= 30 and 1 <= rec <= 255):
+            return None
         return self.ok(0x00, 0xB2, rec, (sfi << 3) | 4)
 
     def get_data(self, tag):
@@ -264,8 +284,7 @@ def read_card(card):
     # 3. GET PROCESSING OPTIONS (zero-amount query).
     pdol = find(fci_tlv, 0x9F38)
     pdol_data = build_dol_data(pdol, terminal_data()) if pdol else b""
-    gpo = card.ok(0x80, 0xA8, 0x00, 0x00,
-                  b"\x83" + bytes([len(pdol_data)]) + pdol_data)
+    gpo = card.ok(0x80, 0xA8, 0x00, 0x00, gpo_command_data(pdol_data))
     afl = None
     if gpo:
         gpo_tlv = parse_tlv(gpo)
@@ -332,6 +351,8 @@ def walk_templates(tlvs, wanted):
 # ---------------------------------------------------------------- output
 
 def luhn_ok(pan):
+    if not pan.isdigit():
+        return False
     total = 0
     for i, d in enumerate(reversed(pan)):
         n = int(d)
@@ -399,6 +420,8 @@ def summarize(info):
         exp = rest[:4]                              # YYMM
     if t.get(0x5F24):
         exp = bcd(t[0x5F24])[:4]
+    if exp and not (len(exp) == 4 and exp.isdigit()):
+        exp = None
     aid = bcd(t.get(0x4F) or t.get(0x84))
 
     f = []
@@ -408,8 +431,8 @@ def summarize(info):
         f.append(["Application", label])
     if exp:
         f.append(["Expires", "%s/%s" % (exp[2:4], exp[0:2])])
-    if t.get(0x5F25):
-        e = bcd(t[0x5F25])
+    e = bcd(t.get(0x5F25))[:4]
+    if len(e) == 4 and e.isdigit():
         f.append(["Valid from", "%s/%s" % (e[2:4], e[0:2])])
     name = ascii_(t.get(0x5F20))
     if name and name.strip("/ "):
@@ -518,6 +541,9 @@ def main():
             except CardError as e:
                 print("Could not read the card: %s. Try again, keep it still "
                       "against the back of the phone." % e)
+            except Exception as e:
+                # Unexpected card data must not leave the loop hanging.
+                print("Could not read the card (unexpected error: %s)." % e)
             finally:
                 if acquired:
                     try:
