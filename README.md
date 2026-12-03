@@ -56,4 +56,9 @@ Sailfish OS 4.x or 5.x on a phone with NFC (nfcd), PyOtherSide, python3-gobject.
 
 ## License
 
-MIT
+PolyForm Noncommercial 1.0.0: you may use, change and share this for any
+noncommercial purpose - your own phone, research, teaching, a club or a charity.
+You may not sell it, put it to commercial use, or sublicense it. Code taken
+from elsewhere keeps its own license.
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
