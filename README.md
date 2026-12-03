@@ -1,73 +1,62 @@
 # Card Reader for Sailfish OS
 
-Tap a contactless bank card on the back of your Sailfish OS phone and see
-what any payment terminal can read from it:
-
-- brand and application name (Visa Debit, Mastercard, ...)
-- card number
-- expiry date, issuer country, currency
-- the card's transaction counter and PIN tries left, if the card shares them
-- the transaction log stored on the card, if it keeps one
-
-It is read-only. It sends a zero-amount EMV query (SELECT, GET PROCESSING
-OPTIONS, READ RECORD, GET DATA), so nothing is charged, and nothing is
-saved.
-
-The data it shows cannot be used to copy the card or to pay in a shop:
-every chip or contactless payment needs a one-time cryptogram from the
-card's secret key, which cannot be read out. The card number and expiry
-date are still sensitive, though: some online shops accept a payment with
-just those two, without the security code (CVV) from the back of the card.
-Treat a screenshot of the result like a photo of the card's front.
-
-A card at a glance:
+Tap a contactless bank card on the back of a Sailfish OS phone to see what any payment terminal can read from it.
 
 ![Card Reader on a phone screen](screenshots/sample-card.jpg)
 
-The card in that picture is a sample, not anyone's: the number 4000 0000
-0000 0002 is VISA's published test number and the name on it is TESTCARD.
+The card shown is a sample: 4000 0000 0000 0002 is VISA's published test number.
 
-## Demo mode
+## Features
 
-To see the app without a card, put an empty file named `DEMO` in
-`~/.local/share/harbour-cardreader/harbour-cardreader/` before starting
-it (or start it with the environment variable `CARDREADER_DEMO=1`). The app
-then shows that sample card instead of talking to `nfcd`. Remove the file
-to read real cards again.
+- Brand and application name (Visa Debit, Mastercard, ...)
+- Card number, expiry date, issuer country, currency
+- Transaction counter and PIN tries left, if the card shares them
+- The card's stored transaction log, if it keeps one
+- Read-only: a zero-amount EMV query (SELECT, GET PROCESSING OPTIONS, READ RECORD, GET DATA). Nothing is charged or saved.
 
-## How it works
+## Security
 
-The app talks to Sailfish's NFC daemon (`nfcd`) over the system D-Bus
-(`org.sailfishos.nfc.IsoDep.Transmit`). The UI is QML/Silica and the logic
-is Python via PyOtherSide. The sandbox only needs the `NFC` permission.
+The data cannot be used to copy the card or pay in a shop: payments need a one-time cryptogram from the card's secret key, which cannot be read out.
 
-- `python/emvread.py`: BER-TLV parsing, the EMV command sequence (PPSE,
-  application select, GET PROCESSING OPTIONS with a zero amount, READ RECORD,
-  GET DATA for the counters and the transaction log) and turning the raw
-  tags into display values. Also a command-line tool (below).
-- `python/backend.py`: polls `nfcd` for tags while the app is in the
-  foreground, reads each new card once and sends the result to QML.
-- `qml/`: the Silica UI and cover. The app shows the full card number;
-  the cover shows only its last four digits.
+The card number and expiry date are still sensitive: some online shops accept them without the security code (CVV). Treat a screenshot like a photo of the card's front.
 
 ## Install
 
-Download the RPM from [Releases](https://github.com/jussirantala/harbour-cardreader/releases) and install:
+Requires Sailfish OS 4.x or 5.x on a phone with NFC (`nfcd`), PyOtherSide and python3-gobject.
 
-    devel-su pkcon install-local harbour-cardreader-*.noarch.rpm
+1. Download the RPM from [Releases](https://github.com/jussirantala/harbour-cardreader/releases).
+2. Install it:
 
-Turn on NFC in Settings > NFC. The phone only polls for cards while the
-screen is on and unlocked.
+        devel-su pkcon install-local harbour-cardreader-*.noarch.rpm
+
+3. Turn on NFC in Settings > NFC. The phone polls for cards only while the screen is on and unlocked.
+
+## Demo mode
+
+Shows the sample card instead of talking to `nfcd`. Either:
+
+- create an empty file `DEMO` in `~/.local/share/harbour-cardreader/harbour-cardreader/` before starting the app (remove it to read real cards again), or
+- start the app with `CARDREADER_DEMO=1`.
 
 ## Command line
 
-`python/emvread.py` also works on its own:
-
     python3 /usr/share/harbour-cardreader/python/emvread.py [--full] [--loop] [--debug]
 
-The command line masks the middle of the card number unless `--full` is
-given. `--loop` keeps reading cards until Ctrl+C. `--debug` prints raw
-APDUs, which contain card data. Don't post them publicly.
+| Option | Effect |
+| --- | --- |
+| `--full` | Show the whole card number (the middle is masked by default) |
+| `--loop` | Keep reading cards until Ctrl+C |
+| `--debug` | Print raw APDUs. They contain card data: do not post them publicly |
+
+## Architecture
+
+The app talks to Sailfish's NFC daemon (`nfcd`) over the system D-Bus (`org.sailfishos.nfc.IsoDep.Transmit`). The sandbox needs only the `NFC` permission.
+
+| Path | Role |
+| --- | --- |
+| `python/emvread.py` | BER-TLV parsing, the EMV command sequence (PPSE, application select, GET PROCESSING OPTIONS with a zero amount, READ RECORD, GET DATA), display values, and the command-line tool |
+| `python/backend.py` | PyOtherSide backend: polls `nfcd` while the app is in the foreground, reads each new card once, sends the result to QML |
+| `qml/` | Silica UI and cover. The app shows the full card number; the cover shows only the last four digits |
 
 ## Build
 
@@ -75,66 +64,45 @@ With the Sailfish OS SDK:
 
     mb2 -t SailfishOS-4.6.0.13-aarch64 build
 
-Or with plain `rpmbuild` (the package is noarch; nothing is compiled):
+With plain `rpmbuild` (noarch, nothing is compiled):
 
     V=$(sed -n 's/^Version: *//p' rpm/harbour-cardreader.spec)
     git archive --prefix=harbour-cardreader-$V/ -o ~/rpmbuild/SOURCES/harbour-cardreader-$V.tar.gz HEAD
     rpmbuild -bb rpm/harbour-cardreader.spec
 
-The icons are generated by `tools/make_icon.py icons`.
+Icons are generated by `tools/make_icon.py icons`.
 
-## Tests
+## Development
 
-The unit tests cover the pure logic: BER-TLV and DOL parsing, APDU status
-handling (61xx/6Cxx), the EMV read sequence against a simulated card,
-field formatting, demo mode and the backend's poll loop. They use only the
-Python standard library and stub out PyGObject, PyOtherSide and `nfcd`, so
-they run on any machine with Python 3, no phone or NFC hardware needed:
+The unit tests use only the Python standard library and stub out PyGObject, PyOtherSide and `nfcd`, so they run on any machine with Python 3, without NFC hardware. They use public test card numbers only.
 
     python3 -m unittest discover -s python
-
-The test card data uses public test numbers only. Install the git hooks
-with:
-
     git config core.hooksPath .githooks
 
-The pre-commit hook runs the tests and blocks the commit if they fail; the
-commit-msg hook rejects messages that are not Conventional Commits.
+The second command installs the git hooks:
 
-## CI and releases
-
-GitHub Actions (`.github/workflows/rpm.yml`) lints the workflows and runs
-the unit tests on every push and pull request. Pushing a tag `v<version>` (matching `Version:` in
-the spec) also builds the RPM with the Sailfish OS SDK and publishes a
-GitHub release with the RPM attached.
+| Hook | Effect |
+| --- | --- |
+| `pre-commit` | Runs the unit tests; blocks the commit on failure |
+| `commit-msg` | Rejects messages that are not Conventional Commits |
 
 ## Contributing
 
-Commit messages and PR titles follow
-[Conventional Commits](https://www.conventionalcommits.org/):
-`<type>(<optional scope>): <summary>`, with types `feat`, `fix`, `docs`,
-`test`, `refactor`, `perf`, `build`, `ci`, `chore` or `revert`.
-Wrap body lines at 100 characters (commitlint rejects longer ones).
-Enable the local hooks (unit tests and commit message check) with
-`git config core.hooksPath .githooks`.
+Commit messages and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<optional scope>): <summary>`. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`. Wrap body lines at 100 characters (commitlint rejects longer ones).
 
-CI checks on every push and pull request:
+GitHub Actions (`.github/workflows/rpm.yml`) runs these checks on every push and pull request:
 
-- `lint`: actionlint over `.github/workflows` and `python3 -m compileall`
-- `test`: the unit tests
-- `commit-lint`: commitlint (`@commitlint/config-conventional`) on each new
-  non-merge commit
-- `pr-title`: the pull request title is a Conventional Commit
+| Check | What it does |
+| --- | --- |
+| `lint` | actionlint over `.github/workflows` and `python3 -m compileall` |
+| `test` | The unit tests |
+| `commit-lint` | commitlint (`@commitlint/config-conventional`) on each new non-merge commit |
+| `pr-title` | The pull request title is a Conventional Commit |
 
-## Requirements
-
-Sailfish OS 4.x or 5.x on a phone with NFC (nfcd), PyOtherSide, python3-gobject.
+Pushing a tag `v<version>` (matching `Version:` in the spec) also builds the RPM with the Sailfish OS SDK and publishes a GitHub release with the RPM attached.
 
 ## License
 
-PolyForm Noncommercial 1.0.0: you may use, change and share this for any
-noncommercial purpose - your own phone, research, teaching, a club or a charity.
-You may not sell it, put it to commercial use, or sublicense it. Code taken
-from elsewhere keeps its own license.
+PolyForm Noncommercial 1.0.0: you may use, change and share this for any noncommercial purpose (your own phone, research, teaching, a club or a charity). You may not sell it, put it to commercial use, or sublicense it. Code taken from elsewhere keeps its own license.
 
 <https://polyformproject.org/licenses/noncommercial/1.0.0>
