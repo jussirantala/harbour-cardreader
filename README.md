@@ -20,6 +20,16 @@ date are still sensitive, though: some online shops accept a payment with
 just those two, without the security code (CVV) from the back of the card.
 Treat a screenshot of the result like a photo of the card's front.
 
+A card at a glance:
+
+![Card Reader on a phone screen](screenshots/sample-card.jpg)
+
+The card in that picture is a sample, not anyone's: the number 4000 0000
+0000 0002 is VISA's published test number and the name on it is TESTCARD.
+To see the app without a card, put an empty file named `DEMO` in
+`~/.local/share/harbour-cardreader/harbour-cardreader/` before starting
+it; the app then shows that sample card instead of talking to `nfcd`.
+
 ## How it works
 
 The app talks to Sailfish's NFC daemon (`nfcd`) over the system D-Bus

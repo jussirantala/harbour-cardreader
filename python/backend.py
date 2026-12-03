@@ -6,6 +6,7 @@ sends events to QML:
   ("result", summary_dict)
   ("failed", message)
 """
+import os
 import threading
 import time
 import traceback
@@ -16,6 +17,33 @@ from gi.repository import GLib
 import emvread
 
 POLL_S = 0.3
+
+# Sample card for screenshots and UI testing (see DEMO file below). Real BER-TLV
+# from a card that no one owns: PAN 4000 0000 0000 0002 is the published VISA
+# test number, the name is TESTCARD. Nothing here is anyone's card.
+DEMO_TLV = ("5A0840000000000000024F08A0000000031010019F120A56697361204465626974"
+            "5F240234125F200854455354434152445F280202469F420209789F360200079F1701"
+            "035F340400001200")
+DEMO_LOG = {0x9A: bytes.fromhex("250115"), 0x9F02: bytes.fromhex("1234"),
+            0x5F2A: bytes.fromhex("0978"), 0x9F4E: b"BOOKSHOP"}
+
+
+def demo_dir():
+    return os.path.join(os.environ.get("XDG_DATA_HOME") or
+                        os.path.join(os.path.expanduser("~/.local/share")),
+                        "harbour-cardreader", "harbour-cardreader")
+
+
+def demo_mode():
+    return bool(os.environ.get("CARDREADER_DEMO")) or os.path.exists(
+        os.path.join(demo_dir(), "DEMO"))
+
+
+def demo_info():
+    tags = {}
+    for tag, value in emvread.walk(emvread.parse_tlv(bytes.fromhex(DEMO_TLV))):
+        tags.setdefault(tag, value)
+    return {"apps": [], "tags": tags, "log": [DEMO_LOG]}
 
 
 class Backend:
@@ -29,6 +57,11 @@ class Backend:
         self.state = None
 
     def start(self):
+        if demo_mode():
+            self._set_state("reading")
+            pyotherside.send("result", emvread.summarize(demo_info()))
+            self._set_state("waiting")
+            return
         if self.thread is None:
             self.thread = threading.Thread(target=self._run, daemon=True)
             self.thread.start()
