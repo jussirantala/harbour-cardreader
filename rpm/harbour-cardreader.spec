@@ -15,7 +15,7 @@ Requires:   nfcd
 
 %description
 Tap a contactless bank card on the back of your Sailfish OS phone to see
-its brand, number (masked by default), expiry date, issuer country,
+its brand, card number, expiry date, issuer country,
 transaction counter and the transaction log stored on the card.
 Uses nfcd over D-Bus. Read-only; nothing is stored.
 
@@ -30,7 +30,7 @@ install -d %{buildroot}%{_datadir}/%{name}/qml/pages %{buildroot}%{_datadir}/%{n
 install -m 644 qml/harbour-cardreader.qml %{buildroot}%{_datadir}/%{name}/qml/
 install -m 644 qml/pages/*.qml %{buildroot}%{_datadir}/%{name}/qml/pages/
 install -m 644 qml/cover/*.qml %{buildroot}%{_datadir}/%{name}/qml/cover/
-install -m 644 python/*.py %{buildroot}%{_datadir}/%{name}/python/
+install -m 644 python/emvread.py python/backend.py %{buildroot}%{_datadir}/%{name}/python/
 install -D -m 644 harbour-cardreader.desktop %{buildroot}%{_datadir}/applications/%{name}.desktop
 for s in 86 108 128 172; do
   install -D -m 644 icons/${s}x${s}/%{name}.png %{buildroot}%{_datadir}/icons/hicolor/${s}x${s}/apps/%{name}.png
