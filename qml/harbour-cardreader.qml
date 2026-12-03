@@ -10,12 +10,15 @@ ApplicationWindow {
     property string nfcState: "starting"
     property var card: null
     property string message: ""
+    // True once the Python backend module is imported; calls before that fail.
+    property bool backendReady: false
 
     initialPage: Component { MainPage { } }
     cover: Qt.resolvedUrl("cover/CoverPage.qml")
     allowedOrientations: defaultAllowedOrientations
 
     function enableNfc() {
+        if (!backendReady) return
         py.call("backend.backend.enable_nfc", [], function(err) {
             if (err) message = qsTr("Turn on NFC in Settings > NFC.")
         })
@@ -38,6 +41,9 @@ ApplicationWindow {
                 message = m
             })
             importModule("backend", function() {
+                backendReady = true
+                call("backend.backend.set_active",
+                     [Qt.application.state === Qt.ApplicationActive])
                 call("backend.backend.start", [])
             })
         }
@@ -51,7 +57,10 @@ ApplicationWindow {
 
     Connections {
         target: Qt.application
-        onStateChanged: py.call("backend.backend.set_active",
-                                [Qt.application.state === Qt.ApplicationActive])
+        onStateChanged: {
+            if (app.backendReady)
+                py.call("backend.backend.set_active",
+                        [Qt.application.state === Qt.ApplicationActive])
+        }
     }
 }

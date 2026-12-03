@@ -108,6 +108,8 @@ Page {
 
                 Label {
                     x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * x
+                    wrapMode: Text.Wrap
                     visible: app.card !== null && app.card.pan !== "" && !app.card.pan_valid
                     color: Theme.errorColor
                     font.pixelSize: Theme.fontSizeSmall
