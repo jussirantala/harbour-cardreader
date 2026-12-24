@@ -1,6 +1,6 @@
 Name:       harbour-cardreader
 Summary:    Read the public data of contactless bank cards
-Version:    0.1.2
+Version:    0.1.3
 Release:    1
 Group:      Applications/Utilities
 License:    PolyForm-Noncommercial-1.0.0
