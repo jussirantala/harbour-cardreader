@@ -259,6 +259,12 @@ class SummarizeTest(unittest.TestCase):
         self.assertEqual(emvread.format_amount(1234, 978), "12.34")
         self.assertEqual(emvread.format_amount(1234, None), "12.34")
 
+    def test_other_application_label_cannot_start_rich_text(self):
+        info = {"apps": [("A0000000031010", "VISA"), ("A0000000032010", "<b>X")],
+                "log": [], "tags": {}}
+        fields = emvread.summarize(info)["fields"]
+        self.assertIn(["Other application", "\ufffdb>X A0000000032010"], fields)
+
     def test_card_text_cannot_start_rich_text(self):
         self.assertEqual(emvread.ascii_(b"<b>x"), "\ufffdb>x")
 

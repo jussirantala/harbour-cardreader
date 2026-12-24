@@ -45,8 +45,9 @@ COUNTRIES = {246: "Finland", 752: "Sweden", 578: "Norway", 208: "Denmark",
              380: "Italy", 56: "Belgium", 40: "Austria", 756: "Switzerland",
              616: "Poland", 643: "Russia"}
 CURRENCIES = {978: "EUR", 752: "SEK", 578: "NOK", 208: "DKK", 826: "GBP",
-              840: "USD", 756: "CHF", 985: "PLN", 392: "JPY"}
-CURRENCY_EXPONENTS = {392: 0}                   # decimals; the default is 2
+              840: "USD", 756: "CHF", 985: "PLN", 392: "JPY",
+              410: "KRW", 352: "ISK"}
+CURRENCY_EXPONENTS = {392: 0, 410: 0, 352: 0}                   # decimals; the default is 2
 
 # Terminal values used to fill the card's PDOL (a zero-amount query).
 def terminal_data():
@@ -461,6 +462,7 @@ def summarize(info):
         f.append(["Sequence number", bcd(t[0x5F34])])
     f.append(["AID", aid])
     for a, l in info["apps"][1:]:
+        l = l.replace("<", "\ufffd")               # not rich text in QML
         f.append(["Other application", ("%s %s" % (l, a)).strip()])
 
     log = []
