@@ -12,7 +12,7 @@ The card shown is a sample: 4000 0000 0000 0002 is VISA's published test number.
 - Card number, expiry date, issuer country, currency
 - Transaction counter and PIN tries left, if the card shares them
 - The card's stored transaction log, if it keeps one
-- Read-only: a zero-amount EMV query (SELECT, GET PROCESSING OPTIONS, READ RECORD, GET DATA). Nothing is charged or saved.
+- A zero-amount EMV query (SELECT, GET PROCESSING OPTIONS, READ RECORD, GET DATA). Nothing is charged or saved, but each read raises the card's transaction counter by one, like a declined tap.
 
 ## Security
 
@@ -90,7 +90,7 @@ The second command installs the git hooks:
 
 Commit messages and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<optional scope>): <summary>`. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`. Wrap body lines at 100 characters (commitlint rejects longer ones).
 
-GitHub Actions (`.github/workflows/rpm.yml`) runs these checks on every push and pull request:
+GitHub Actions runs these checks. `lint` and `test` (`.github/workflows/rpm.yml`) run on every push and pull request. `commit-lint` and `pr-title` (`.github/workflows/commit-lint.yml`) run on pushes to `main` and on pull requests; `pr-title` runs only for pull requests:
 
 | Check | What it does |
 | --- | --- |
@@ -99,7 +99,7 @@ GitHub Actions (`.github/workflows/rpm.yml`) runs these checks on every push and
 | `commit-lint` | commitlint (`@commitlint/config-conventional`) on each new non-merge commit |
 | `pr-title` | The pull request title is a Conventional Commit |
 
-Pushing a tag `v<version>` (matching `Version:` in the spec) also builds the RPM with the Sailfish OS SDK and publishes a GitHub release with the RPM attached.
+Pushing a tag `v<version>` also builds the RPM with the Sailfish OS SDK and publishes a GitHub release with the RPM attached. The build fails if the tag does not match `Version:` in the spec.
 
 ## License
 

@@ -17,7 +17,8 @@ Requires:   nfcd
 Tap a contactless bank card on the back of your Sailfish OS phone to see
 its brand, card number, expiry date, issuer country,
 transaction counter and the transaction log stored on the card.
-Uses nfcd over D-Bus. Read-only; nothing is stored.
+Uses nfcd over D-Bus. Nothing is charged or stored; each read raises
+the card's transaction counter by one.
 
 %prep
 %setup -q -n %{name}-%{version}
