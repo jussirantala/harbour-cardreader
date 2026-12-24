@@ -91,6 +91,14 @@ class PollTest(unittest.TestCase):
         self.assertIsNone(self.b.last_tag)
         self.assertIs(self.b.nfc, nfc)          # nfcd connection kept
 
+    def test_reset_makes_a_present_card_readable_again(self):
+        nfc = FakeNfc(FakeCard(fakes.sample_card_responses()))
+        self.poll(nfc)
+        del pyotherside.sent[:]
+        self.assertEqual(self.poll(nfc), [])    # same tag: not read twice
+        self.b.reset()
+        self.assertEqual(self.poll(nfc)[0], ("state", "reading"))
+
     def test_reads_card_once_and_releases_it(self):
         nfc = FakeNfc(FakeCard(fakes.sample_card_responses()))
         sent = self.poll(nfc)

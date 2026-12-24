@@ -71,6 +71,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Check the tag matches the spec
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(sed -n 's/^Version: *//p' rpm/harbour-cardreader.spec)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match Version: $version in the spec" >&2
+            exit 1
+          fi
+
       - name: Build
         run: |
           mkdir -p output
@@ -93,7 +102,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            rpm_file=$(basename output/*.rpm)
             gh release create "$GITHUB_REF_NAME" --title "Card Reader ${GITHUB_REF_NAME#v}" \
-              --notes "Install: \`devel-su pkcon install-local harbour-cardreader-${GITHUB_REF_NAME#v}-1.noarch.rpm\`"
+              --notes "Install: \`devel-su pkcon install-local $rpm_file\`"
           fi
           gh release upload "$GITHUB_REF_NAME" output/*.rpm --clobber
