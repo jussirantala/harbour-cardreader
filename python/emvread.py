@@ -46,6 +46,7 @@ COUNTRIES = {246: "Finland", 752: "Sweden", 578: "Norway", 208: "Denmark",
              616: "Poland", 643: "Russia"}
 CURRENCIES = {978: "EUR", 752: "SEK", 578: "NOK", 208: "DKK", 826: "GBP",
               840: "USD", 756: "CHF", 985: "PLN", 392: "JPY"}
+CURRENCY_EXPONENTS = {392: 0}                   # decimals; the default is 2
 
 # Terminal values used to fill the card's PDOL (a zero-amount query).
 def terminal_data():
@@ -387,7 +388,14 @@ def group(pan):
 
 
 def ascii_(v):
-    return v.decode("ascii", "replace").strip() if v else ""
+    # "<" would start rich text in QML labels, so it is replaced like any
+    # other character the card should not send.
+    return v.decode("ascii", "replace").replace("<", "\ufffd").strip() if v else ""
+
+
+def format_amount(minor_units, currency):
+    exp = CURRENCY_EXPONENTS.get(currency, 2)
+    return "%.*f" % (exp, minor_units / 10 ** exp)
 
 
 def brand(pan, aid):
@@ -463,7 +471,7 @@ def summarize(info):
         cc = num(row[0x5F2A]) if row.get(0x5F2A) else None
         log.append({
             "date": "20%s-%s-%s" % (d[0:2], d[2:4], d[4:6]) if len(d) == 6 else "",
-            "amount": "%.2f" % (n / 100) if n is not None else "",
+            "amount": format_amount(n, cc) if n is not None else "",
             "currency": CURRENCIES.get(cc, str(cc) if cc is not None else ""),
             "merchant": ascii_(row.get(0x9F4E)),
         })

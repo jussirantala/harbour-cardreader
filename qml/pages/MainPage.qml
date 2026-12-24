@@ -12,7 +12,11 @@ Page {
             visible: app.card !== null
             MenuItem {
                 text: qsTr("Clear")
-                onClicked: { app.card = null; app.message = "" }
+                onClicked: {
+                    app.card = null
+                    app.message = ""
+                    app.resetReader()
+                }
             }
         }
 
@@ -150,6 +154,7 @@ Page {
                                 verticalCenter: parent.verticalCenter
                             }
                             truncationMode: TruncationMode.Fade
+                            textFormat: Text.PlainText
                             text: modelData.merchant
                         }
                         Label {
