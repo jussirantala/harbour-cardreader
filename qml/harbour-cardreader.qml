@@ -24,6 +24,11 @@ ApplicationWindow {
         })
     }
 
+    // Lets the backend read a card that is still in the field after "Clear".
+    function resetReader() {
+        if (backendReady) py.call("backend.backend.reset", [])
+    }
+
     Python {
         id: py
 

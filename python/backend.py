@@ -69,6 +69,10 @@ class Backend:
     def set_active(self, active):
         self.active = bool(active)
 
+    def reset(self):
+        """Forget the last tag so a card still in the field is read again."""
+        self.last_tag = None
+
     def enable_nfc(self):
         """Try to switch NFC on. Returns an error string, or "" on success."""
         try:
